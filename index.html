@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#142419" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>BADAGORADA VILLAGE EXPLORER</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png" />
+  <link rel="apple-touch-icon" href="./assets/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="3D view of Badagorada village"></canvas>
+  <div id="crosshair" class="hidden"></div>
+
+  <!-- Cinematic Title & Loading Screen -->
+  <section id="title-screen" aria-label="Welcome to Badagorada Village Explorer">
+    <div class="title-card glass">
+      <div class="title-badge">Odisha, India &bull; Open-World 3D</div>
+      <h1 class="title-heading">BADAGORADA VILLAGE EXPLORER</h1>
+      <p class="title-subtitle">Explore the beauty of our village.</p>
+
+      <div class="title-meta">
+        <span class="meta-pill">New Jagannath Road</span>
+        <span class="meta-pill">Shree Ram Temple</span>
+        <span class="meta-pill">Village Pond &amp; Ghat</span>
+        <span class="meta-pill">10 Real Village Photos</span>
+      </div>
+
+      <div class="loader-wrap" id="loader-wrap">
+        <div class="loader-bar">
+          <div class="loader-fill" id="loader-fill"></div>
+        </div>
+        <div class="loader-status" id="loader-status">Building Badagorada 3D landscape...</div>
+      </div>
+
+      <div class="title-actions">
+        <button id="btn-explore" class="btn-primary" disabled>
+          Explore Village
+        </button>
+        <button id="btn-title-gallery" class="btn-ghost" type="button">
+          Village Photos
+        </button>
+        <button id="btn-install-pwa" class="btn-ghost hidden" type="button">
+          Install App
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- In-Game HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="location-pill glass" id="location-pill" title="Current Village Zone">
+        <div class="location-dot"></div>
+        <div class="location-text">
+          <div class="location-label">Badagorada, Odisha</div>
+          <div class="location-name" id="location-name">New Jagannath Road</div>
+        </div>
+      </div>
+
+      <div class="hud-buttons">
+        <button class="hud-btn glass" id="btn-teleport" type="button" title="Jump to Landmark">
+          <span>&#128205;</span><span class="btn-label">Places</span>
+        </button>
+        <button class="hud-btn glass" id="btn-gallery" type="button" title="Real Village Photos">
+          <span>&#128247;</span><span class="btn-label">Gallery</span>
+        </button>
+        <button class="hud-btn glass" id="btn-screenshot" type="button" title="Take Screenshot">
+          <span>&#128248;</span><span class="btn-label">Snap</span>
+        </button>
+        <button class="hud-btn glass" id="btn-sound" type="button" title="Toggle Village Ambience">
+          <span id="sound-icon">&#128263;</span><span class="btn-label">Audio</span>
+        </button>
+        <button class="hud-btn glass" id="btn-help" type="button" title="Controls & Help">
+          <span>&#10067;</span><span class="btn-label">Help</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="touch-look-zone" aria-label="Drag to look around"></div>
+
+    <div class="hud-bottom">
+      <div id="joystick-zone" aria-label="Movement joystick">
+        <div id="joystick-knob"></div>
+      </div>
+
+      <div class="desktop-hint glass" id="desktop-hint">
+        Click scene to look &bull; <strong>WASD</strong> move &bull; <strong>Space</strong> jump &bull; <strong>ESC</strong> release mouse
+      </div>
+
+      <div class="mobile-right-controls">
+        <button id="btn-jump" type="button">JUMP</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Photo Gallery Modal -->
+  <div id="gallery-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="gallery-title">
+    <div class="modal-card glass">
+      <div class="modal-header">
+        <h2 class="modal-title" id="gallery-title">Real Photos of Badagorada</h2>
+        <button class="modal-close" id="close-gallery" type="button" aria-label="Close Gallery">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="gallery-grid" id="gallery-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Photo Viewer Lightbox -->
+  <div id="lightbox-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="lightbox-caption">
+    <div class="modal-card glass">
+      <div class="modal-header">
+        <h2 class="modal-title" id="lightbox-caption">Village Photo</h2>
+        <button class="modal-close" id="close-lightbox" type="button" aria-label="Close Photo Viewer">&times;</button>
+      </div>
+      <div class="modal-body lightbox-body">
+        <img id="lightbox-img" class="lightbox-img" src="" alt="Badagorada village photo" />
+        <p id="lightbox-desc" style="color: var(--text-muted); font-size: 0.9rem; text-align: center;"></p>
+        <div class="lightbox-nav">
+          <button id="lightbox-prev" class="btn-ghost" type="button">&larr; Previous</button>
+          <span id="lightbox-counter" style="font-size: 0.85rem; color: var(--gold-bright);">1 / 10</span>
+          <button id="lightbox-next" class="btn-ghost" type="button">Next &rarr;</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fast Travel / Places Modal -->
+  <div id="teleport-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="teleport-title">
+    <div class="modal-card glass" style="max-width: 640px;">
+      <div class="modal-header">
+        <h2 class="modal-title" id="teleport-title">Visit Badagorada Landmarks</h2>
+        <button class="modal-close" id="close-teleport" type="button" aria-label="Close Places">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="teleport-grid" id="teleport-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help & Controls Modal -->
+  <div id="help-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="modal-card glass" style="max-width: 720px;">
+      <div class="modal-header">
+        <h2 class="modal-title" id="help-title">Controls &amp; Explorer Guide</h2>
+        <button class="modal-close" id="close-help" type="button" aria-label="Close Help">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="help-grid">
+          <div class="help-box">
+            <h3>Android / Mobile Controls</h3>
+            <ul>
+              <li><strong>Left Joystick:</strong> Walk in any direction</li>
+              <li><strong>Right Screen Drag:</strong> Look around 360&deg;</li>
+              <li><strong>JUMP Button:</strong> Hop over steps &amp; paths</li>
+              <li><strong>Orientation:</strong> Supports portrait &amp; landscape</li>
+            </ul>
+          </div>
+          <div class="help-box">
+            <h3>Desktop Controls</h3>
+            <ul>
+              <li><strong>W / A / S / D:</strong> Walk around the village</li>
+              <li><strong>Mouse:</strong> Click scene to look around (or drag)</li>
+              <li><strong>Spacebar:</strong> Jump</li>
+              <li><strong>ESC:</strong> Release mouse cursor</li>
+            </ul>
+          </div>
+          <div class="help-box">
+            <h3>Explorer Features</h3>
+            <ul>
+              <li><strong>Places (&#128205;):</strong> Fast-travel to Temple, Pond, or Shops</li>
+              <li><strong>Gallery (&#128247;):</strong> View all 10 real photos of Badagorada</li>
+              <li><strong>Snap (&#128248;):</strong> Capture &amp; download a 3D screenshot</li>
+              <li><strong>Install App:</strong> Add to Home Screen in Android Chrome</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="glass" role="status" aria-live="polite"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="./game.js"></script>
+</body>
+</html>
